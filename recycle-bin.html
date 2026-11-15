@@ -20,6 +20,12 @@ dialog{width:min(440px,calc(100vw - 28px));border:1px solid var(--line);border-r
 @media(max-width:700px){.shell{grid-template-columns:52px minmax(0,1fr)}.side{padding:12px 4px}.logo{justify-content:center;margin-bottom:15px}.logo b{width:32px;height:32px}.logo div,nav span,nav em,.version,.sort{display:none}nav button{justify-content:center;padding:7px 0;min-height:37px}main{padding:12px 10px;gap:11px}.hero{width:39px;height:39px}h1{font-size:23px}.filters,.list-head,.foot{padding-inline:10px}.calendar-panel{left:-7px}.note{align-items:flex-start}}
 .foot:empty{display:none}.foot-count{margin-inline-start:auto}
 .top .demo{margin-inline-start:auto}
+.restore-entry{display:flex;align-items:center;gap:8px}.restore-entry .btn{color:#9b2737;background:#fff2f4;border-color:#f6d6dd}.restore-count{font-size:11px;font-weight:750;color:#a63143;background:#fce9ed;border-radius:12px;padding:1px 6px}.restore-dot{display:inline-block;width:8px;height:8px;flex:none;border-radius:50%;background:#d3374f;box-shadow:0 0 0 2px #fff}.nav-icon{position:relative;display:inline-flex}.nav-icon .restore-dot{position:absolute;left:-4px;top:-3px}.record-name{display:flex;align-items:center;gap:9px}.record-name .marker-slot{width:8px;flex:none}.record-actions{display:inline-flex;gap:6px;align-items:center}.record-actions .btn{font-size:12px}.active-record[data-unread]{cursor:pointer}.active-record.located td,.table-tile.located{background:#f1edff}.active-record,.table-tile{scroll-margin-block:48px 12px}.active-record:focus-visible{outline-offset:-2px}
+.table-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px;padding:16px}.table-tile{position:relative;min-height:123px;padding:15px;background:#fafaff;border:1px solid var(--line);border-radius:13px}.table-tile .restore-dot{position:absolute;top:8px;left:8px}.table-tile h3{margin:4px 0;font-size:19px}.table-tile p{color:var(--muted);margin-bottom:9px}
+dialog.drawer{inset:0 0 0 auto;margin:0;width:min(680px,100vw);height:100dvh;max-height:100dvh;max-width:100vw;border-radius:16px 0 0 16px;padding:0;overflow:auto}.drawer-head{position:sticky;top:0;z-index:2;padding:16px 22px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.drawer-head>div{display:flex;align-items:center;gap:10px}.drawer-body{padding:20px 22px}.snapshot-meta{background:#f5f3fd;border-radius:10px;padding:10px 13px;margin-bottom:16px;color:#585077;overflow-wrap:anywhere}.snapshot-meta small{display:block;margin-top:3px}.snapshot-item{border:1px solid var(--line);padding:14px;border-radius:12px;margin-bottom:12px}.snapshot-item h3{margin:0 0 10px;overflow-wrap:anywhere}.snapshot-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:0}.snapshot-field{min-width:0}.snapshot-field dt{font-size:12px;color:var(--muted);margin-bottom:4px}.snapshot-field dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.dish-preview .snapshot-field dd{min-height:37px;padding:8px 10px;border:1px solid #dde0ec;border-radius:8px;background:#fafaff}.snapshot-field.wide{grid-column:1/-1}.snapshot-field img{display:block;width:90px;height:90px;object-fit:cover;border-radius:8px}.line-items{margin-top:12px;overflow:auto}.line-items table{min-width:360px}.line-items th{position:static}.line-items td{height:auto}
+.drawer-close{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:8px;background:white;color:#c52d40;font-size:26px;line-height:1}
+.drawer-close:hover{background:#fff0f2}
+@media(max-width:700px){nav .nav-icon,nav .nav-marker,nav .restore-dot{display:inline-flex}.drawer-head,.drawer-body{padding-inline:13px}.restore-entry{gap:4px;padding-inline:7px}}
 @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
 </style>
 </head>
@@ -30,7 +36,7 @@ dialog{width:min(440px,calc(100vw - 28px));border:1px solid var(--line);border-r
   <nav id="nav" aria-label="商家端导航"></nav><div class="version">FKM 商家端 · V1.7</div>
 </aside>
 <main>
-  <div class="top"><div id="crumb" hidden></div><span class="demo">原型演示</span></div>
+  <div class="top"><div id="crumb" hidden></div><button id="restored-jump" class="btn restore-entry" hidden></button><span class="demo">原型演示</span></div>
   <header class="heading"><div class="hero" id="hero" aria-hidden="true" hidden></div><div><h1 id="title">回收站</h1><p id="subtitle"></p></div></header>
   <div class="note" id="note" hidden></div>
   <section class="card filters" id="filters" aria-label="筛选删除记录">
@@ -59,6 +65,13 @@ dialog{width:min(440px,calc(100vw - 28px));border:1px solid var(--line);border-r
   <p class="error" id="error" role="alert" hidden></p>
   <div class="actions"><button class="btn" id="cancel" autofocus>取消</button><button class="btn primary" id="confirm"></button></div>
   <div class="toast" id="modal-toast" role="status" hidden></div>
+</dialog>
+<dialog id="details" class="drawer" aria-labelledby="details-title">
+  <header class="drawer-head">
+    <h2 id="details-title"></h2>
+    <button class="drawer-close" id="details-close" aria-label="关闭详情">×</button>
+  </header>
+  <div class="drawer-body" id="details-body"></div>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
@@ -195,7 +208,8 @@ function renderTrash() {
     return '<tr><td class="name">'+esc(batchName(record))+'</td><td>'+chip(record.source)+'</td>'+
       '<td class="nowrap">'+esc(record.operator)+'</td><td class="nowrap">'+timeText(record.stamp)+'</td>'+
       '<td class="nowrap'+(ttl<DAY?' soon':'')+'" data-expiry="'+expiry+'">'+remaining(ttl)+'</td>'+
-      '<td><button class="btn restore" data-restore="'+esc(record.id)+'">'+icon('undo')+'还原</button></td></tr>';
+      '<td><div class="record-actions"><button class="btn" data-details="'+esc(record.id)+'">查看详情</button>'+
+      '<button class="btn restore" data-restore="'+esc(record.id)+'">'+icon('undo')+'还原</button></div></td></tr>';
   }));
 }
 function query() {
@@ -228,6 +242,117 @@ function detail(entry,state) {
   if (entry.source==='booking') return entry.status+' · 预选桌台 '+(state.active.find(row=>row.id===entry.tableId)?.name || '—');
   return entry.status || '—';
 }
+function snapshotField(label,value,wide=false) {
+  return '<div class="snapshot-field'+(wide?' wide':'')+'"><dt>'+label+'</dt><dd>'+
+    esc(value==null || value===''?'—':value)+'</dd></div>';
+}
+const numberText = value => Number.isFinite(value)?'¥'+value.toFixed(2):null;
+const dateText = value => Number.isFinite(value)?timeText(value):null;
+function orderLines(lines) {
+  if (!lines?.length) return '';
+  const rows = lines.map(line=>'<tr><td>'+esc(line.name)+'</td><td>'+esc(line.spec || '—')+
+    '</td><td>'+esc(line.quantity)+'</td><td>'+esc(numberText(line.price) ?? '—')+'</td></tr>').join('');
+  return '<div class="line-items"><table aria-label="订单菜品"><thead><tr><th scope="col">菜品</th><th scope="col">规格</th><th scope="col">数量</th><th scope="col">下单单价</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function dishSnapshot(entry) {
+  const photo = typeof entry.image==='string' && /^data:image\/(?:png|jpe?g|webp);base64,[a-z\d+/=]+$/i.test(entry.image)
+    ? '<div class="snapshot-field wide"><dt>菜品图片</dt><dd><img src="'+esc(entry.image)+'" alt="'+esc(entry.name)+'"></dd></div>'
+    : snapshotField('菜品图片',null,true);
+  return snapshotField('菜品名称（繁中）',entry.name)+snapshotField('菜品名称（英文）',entry.english)+
+    snapshotField('税前价格',numberText(entry.price))+snapshotField('所属分类',entry.category)+
+    snapshotField('库存',entry.stock)+snapshotField('折扣 (%)',entry.discount)+
+    snapshotField('预估成本',numberText(entry.cost))+snapshotField('规格',entry.spec)+photo+
+    snapshotField('描述（繁中）',entry.description,true)+snapshotField('描述（英文）',entry.englishDescription,true)+
+    snapshotField('关键词',entry.keywords,true)+snapshotField('状态',entry.status)+
+    snapshotField('推荐',entry.recommended==null?null:entry.recommended?'是':'否');
+}
+function snapshot(entry) {
+  const [label,...tail] = entry.name.split(' - ');
+  const text = tail.join(' - ');
+  const field = snapshotField;
+  switch (entry.source) {
+    case 'table':
+      return field('桌台名称',entry.name)+field('容量',entry.capacity)+field('分区',entry.zone)+field('状态',entry.status);
+    case 'order':
+      return field('子订单编号',entry.name)+field('状态',entry.status)+field('下单来源',entry.channel)+field('下单时间',dateText(entry.orderedAt));
+    case 'booking':
+      return field('顾客称呼',label)+field('预订时间',dateText(entry.diningAt) || text)+field('状态',entry.status)+
+        field('用餐人数',entry.guests)+field('预选桌台',entry.tableName || entry.tableId)+field('备注',entry.note,true);
+    case 'dish':
+      return entry.kind==='category'?field('分类名称',entry.name)+field('排序',entry.priority):dishSnapshot(entry);
+    case 'service':
+    case 'feedback':
+      return field('桌号',text?label:entry.tableName)+field(entry.source==='service'?'请求内容':'反馈内容',text || entry.name,true)+
+        field('状态',entry.status)+field('备注',entry.note,true);
+    case 'ai':
+      return field('问题文本（繁中）',entry.name,true)+field('问题文本（英文）',entry.english,true);
+  }
+}
+function openDetails(record,deleted) {
+  const first = record.items[0];
+  const dish = first.source==='dish' && first.kind!=='category';
+  $('details-title').textContent = sources[first.source]+'-详情';
+  const meta = deleted?'<div class="snapshot-meta"><strong>'+esc(batchName(record))+'</strong><small>'+
+    esc(record.operator)+' · '+timeText(record.stamp)+'</small></div>':'';
+  $('details-body').innerHTML = meta+record.items.map(entry=>{
+    const heading = record.items.length>1?'<h3>'+esc(entry.name)+'</h3>':'';
+    return '<section class="snapshot-item'+(dish?' dish-preview':'')+'">'+heading+
+      '<dl class="snapshot-fields">'+snapshot(entry)+'</dl>'+orderLines(entry.lines)+'</section>';
+  }).join('');
+  $('details').scrollTop = 0;
+  $('details').showModal();
+}
+const restoreDot = '<span class="restore-dot" title="刚还原 · 待查看" role="img" aria-label="刚还原，待查看"></span>';
+function unreadItems(state,source) {
+  return state.active.filter(entry=>entry.unreadRestoreAt && (!source || entry.source===source))
+    .sort((a,b)=>b.unreadRestoreAt-a.unreadRestoreAt);
+}
+function renderRestoreIndicators(state=load()) {
+  const pendingItems = unreadItems(state);
+  $('nav').querySelectorAll('[data-page]').forEach(button=>{
+    const total = pendingItems.filter(entry=>entry.source===button.dataset.page).length;
+    button.querySelector('.nav-marker').innerHTML = total ? restoreDot : '';
+    button.setAttribute('aria-label',navigation[button.dataset.page]+(total?'，'+total+' 项还原待查看':''));
+  });
+  const visible = page==='trash'?pendingItems:unreadItems(state,page);
+  const jump = $('restored-jump');
+  jump.hidden = !visible.length;
+  jump.innerHTML = restoreDot+'已还原<span class="restore-count">'+visible.length+'</span>';
+  jump.setAttribute('aria-label','定位最近还原记录，共 '+visible.length+' 项待查看');
+}
+function locateRestored(entry) {
+  const target = [...$('results').querySelectorAll('[data-active-id]')].find(row=>row.dataset.activeId===entry.id);
+  if (!target) return;
+  $('results').querySelector('.located')?.classList.remove('located');
+  target.classList.add('located');
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'nearest',inline:'start'});
+}
+async function markViewed(id) {
+  const state = load();
+  const entry = state.active.find(row=>row.id===id);
+  if (!entry?.unreadRestoreAt) return;
+  const stamp = entry.unreadRestoreAt;
+  await mutate(()=>{
+    const latest = load();
+    const row = latest.active.find(item=>item.id===id);
+    if (row?.unreadRestoreAt!==stamp) return;
+    delete row.unreadRestoreAt;
+    save(latest);
+  });
+  for (const row of $('results').querySelectorAll('[data-active-id]')) {
+    if (row.dataset.activeId!==id) continue;
+    row.removeAttribute('data-unread');
+    row.classList.remove('located');
+    row.querySelector('.restore-dot')?.remove();
+  }
+  renderRestoreIndicators();
+}
+function recordAttributes(entry) {
+  return ' data-active-id="'+esc(entry.id)+'" tabindex="-1"'+(entry.unreadRestoreAt?' data-unread':'');
+}
+const deleteButton = entry => '<button class="btn danger" data-delete="'+esc(entry.id)+'">删除</button>';
+const activeDetailsButton = entry => '<button class="btn" data-active-details="'+esc(entry.id)+'">查看详情</button>';
 function renderActive() {
   ++version;
   $('results').setAttribute('aria-busy','false');
@@ -236,12 +361,20 @@ function renderActive() {
   count(items.length+' 项');
   $('foot').textContent = '本机演示数据';
   if (!items.length) return stateMessage(sources[page]?'当前暂无示例记录':'请选择业务模块或回收站体验原型','empty');
+  if (page==='table') {
+    $('results').innerHTML = '<div class="table-grid">'+items.map(entry=>
+      '<article class="table-tile active-record"'+recordAttributes(entry)+'>'+(entry.unreadRestoreAt?restoreDot:'')+
+      '<h3>'+esc(entry.name)+'</h3><p>'+esc(detail(entry,state))+'</p><div class="record-actions">'+
+      activeDetailsButton(entry)+deleteButton(entry)+'</div></article>').join('')+'</div>';
+    return;
+  }
   const multi = page==='booking' || page==='service';
   const deleteBatch = '<button class="btn danger" id="delete-batch" '+(selected.size?'':'disabled')+'>批量删除</button>';
-  drawTable([...(multi?['选择']:[]),'名称','数据来源','业务信息',multi?deleteBatch:'操作'],items.map(entry=>'<tr>'+
+  drawTable([...(multi?['选择']:[]),'名称','数据来源','业务信息',multi?deleteBatch:'操作'],items.map(entry=>'<tr class="active-record"'+recordAttributes(entry)+'>'+
     (multi?'<td><input type="checkbox" aria-label="选择 '+esc(entry.name)+'" data-select="'+esc(entry.id)+'" '+(selected.has(entry.id)?'checked':'')+'></td>':'')+
-    '<td class="name">'+esc(entry.name)+'</td><td>'+chip(entry.source)+'</td><td>'+esc(detail(entry,state))+'</td>'+
-    '<td><button class="btn danger" data-delete="'+esc(entry.id)+'">删除</button></td></tr>'));
+    '<td class="name"><div class="record-name"><span class="marker-slot">'+(entry.unreadRestoreAt?restoreDot:'')+'</span>'+
+    esc(entry.name)+'</div></td><td>'+chip(entry.source)+'</td><td>'+esc(detail(entry,state))+'</td>'+
+    '<td><div class="record-actions">'+activeDetailsButton(entry)+deleteButton(entry)+'</div></td></tr>'));
 }
 function renderPage() {
   const trash = page==='trash', supported = Boolean(sources[page]);
@@ -259,6 +392,7 @@ function renderPage() {
   $('filters').hidden = !trash;
   $('list-title').textContent = trash?'删除记录':supported?sources[page]+'记录':'模块预览';
   $('list-head').hidden = trash;
+  renderRestoreIndicators();
   if (trash) query();
   else renderActive();
 }
@@ -347,7 +481,7 @@ function restoreRecord(id,replacement) {
     throw new Error('Simulated restore error');
   }
   for (const entry of record.items) {
-    const restored = {...entry};
+    const restored = {...entry,unreadRestoreAt:stamp};
     if (entry.source==='table' && !zones.includes(entry.zone)) restored.zone = replacement;
     if (entry.source==='dish' && entry.kind==='category') restored.priority = Math.max(0,...categories.map(row=>row.priority))+1;
     if (entry.source==='dish' && entry.kind!=='category' && !validCategories.includes(entry.category)) restored.category = replacement;
@@ -367,7 +501,8 @@ function deleteRecords(ids) {
   if (entries.length!==ids.length) return {toast:'记录已变更，请刷新后重试'};
   const stamp = Date.now();
   const id = 'batch-'+stamp+'-'+Math.random().toString(36).slice(2,9);
-  state.records.push(batch(id,entries,stamp,'门店管理员-PC01'));
+  const snapshots = entries.map(({unreadRestoreAt,...entry})=>entry);
+  state.records.push(batch(id,snapshots,stamp,'门店管理员-PC01'));
   state.active = state.active.filter(entry=>!ids.includes(entry.id));
   save(state);
   return {toast:'已移至回收站，共 '+entries.length+' 项'};
@@ -402,24 +537,36 @@ async function submit() {
     modal.close();
     toast(result.toast);
     selected.clear();
+    renderRestoreIndicators();
     if (restoring) query();
     else renderActive();
   } catch { toast(restoring?'还原失败，请重试':'删除失败，请重试'); }
   finally { setPending(false); }
 }
 
-$('nav').innerHTML = Object.entries(navigation).map(([key,label])=>'<button data-page="'+key+'" aria-label="'+label+'">'+icon(key)+'<span>'+label+'</span>'+
+$('nav').innerHTML = Object.entries(navigation).map(([key,label])=>'<button data-page="'+key+'" aria-label="'+label+'"><span class="nav-icon">'+icon(key)+'<span class="nav-marker"></span></span><span>'+label+'</span>'+
   (badges[key]?'<em aria-hidden="true">'+badges[key]+'</em>':'')+'</button>').join('');
 $('source').innerHTML = '<option value="">全部来源</option>'+Object.entries(sources).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('');
 $('date-button').innerHTML = icon('booking')+'<span id="date-value"></span>'+icon('down');
 for (const [id,key] of Object.entries({prev:'left',next:'right',close:'close'})) $(id).innerHTML = icon(key);
-$('nav').onclick = event=>{
-  const button = event.target.closest('[data-page]');
-  if (!button || pending) return;
-  page = button.dataset.page;
+function navigate(next) {
+  page = next;
   selected.clear();
   closeDates();
   renderPage();
+}
+$('nav').onclick = event=>{
+  const button = event.target.closest('[data-page]');
+  if (!button || pending) return;
+  navigate(button.dataset.page);
+  const [entry] = unreadItems(load(),page);
+  if (entry) locateRestored(entry);
+};
+$('restored-jump').onclick = ()=>{
+  const [entry] = unreadItems(load(),page==='trash'?'':page);
+  if (!entry) return;
+  if (page!==entry.source) navigate(entry.source);
+  locateRestored(entry);
 };
 $('source').onchange = event=>{ filter.source = event.target.value; query(); };
 $('date-button').onclick = ()=>$('date-panel').hidden?openDates():closeDates(true);
@@ -455,8 +602,19 @@ document.addEventListener('keydown',event=>{
   if (event.key==='Escape') closeDates(true);
 });
 $('results').onclick = event=>{
+  const row = event.target.closest('[data-active-id]');
+  if (row?.hasAttribute('data-unread')) markViewed(row.dataset.activeId).catch(()=>toast('更新还原提醒失败，请重试'));
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.details) {
+    const record = load().records.find(entry=>entry.id===button.dataset.details);
+    if (record) openDetails(record,true);
+    else { toast('该数据已还原'); query(); }
+  }
+  if (button.dataset.activeDetails) {
+    const entry = load().active.find(item=>item.id===button.dataset.activeDetails);
+    if (entry) openDetails({items:[entry]},false);
+  }
   if (button.dataset.restore) {
     const record = load().records.find(row=>row.id===button.dataset.restore);
     if (record) showModal({type:'restore',id:record.id},record);
@@ -476,11 +634,13 @@ $('results').onchange = event=>{
   $('delete-batch').disabled = selected.size===0;
 };
 $('close').onclick = $('cancel').onclick = ()=>modal.close();
+$('details-close').onclick = ()=>$('details').close();
 $('confirm').onclick = submit;
 modal.addEventListener('cancel',event=>{ if (pending) event.preventDefault(); });
 window.addEventListener('storage',event=>{
   if (event.key!==storeKey || modal.open) return;
   selected.clear();
+  renderRestoreIndicators();
   if (page==='trash') query();
   else renderActive();
 });
