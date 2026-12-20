@@ -98,7 +98,7 @@
   .operation-table th { position:static; font-size:12px }
   .operation-table td { font-size:12px; vertical-align:top }
   .operation-table th,.operation-table td { padding:10px 8px }
-  .operation-table th:nth-child(5),.operation-table td:nth-child(5) { text-align:right }
+  .operation-table th:nth-child(6),.operation-table td:nth-child(6) { text-align:right }
   .operation-table td:last-child { min-width:120px; max-width:200px; white-space:normal; overflow-wrap:anywhere }
   .child { background:#f5f7fc; border-radius:9px; margin-bottom:10px; padding:9px 12px }
   .child:last-child { margin-bottom:0 }
@@ -628,7 +628,7 @@
           const key = entry.operationId ? type + ':' + entry.operationId : entry;
           const operation = operations.get(key) ?? { time, note: '', rows: [] };
           if (entry.note) operation.note = entry.note;
-          operation.rows.push({ time, type, name: item.name, qty: entry.qty, amount: amount(entry, item), note: entry.note });
+          operation.rows.push({ time, type, name: item.name, qty: entry.qty, stock: entry.stock ?? null, amount: amount(entry, item), note: entry.note });
           operations.set(key, operation);
         }
       }
@@ -646,10 +646,10 @@
     return `<details class="card section operation-history">
       <summary>取消/退款记录</summary>
       ${records.length ? `<div class="operation-scroll"><table class="operation-table" aria-label="取消及退款操作记录">
-        <thead><tr><th scope="col">操作时间</th><th scope="col">类型</th><th scope="col">菜品</th><th scope="col">数量</th><th scope="col">取消/退款金额</th><th scope="col">备注</th></tr></thead>
+        <thead><tr><th scope="col">操作时间</th><th scope="col">类型</th><th scope="col">菜品</th><th scope="col">取消/退款数量</th><th scope="col">退回库存数量</th><th scope="col">取消/退款金额</th><th scope="col">备注</th></tr></thead>
         <tbody>${records.map(record => `<tr>
           <td>${escapeHtml(record.time)}</td><td>${record.type}</td>
-          <td>${escapeHtml(record.name)}</td><td>${record.qty}</td>
+          <td>${escapeHtml(record.name)}</td><td>${record.qty}</td><td>${record.stock ?? '—'}</td>
           <td>${money(record.amount)}</td><td>${escapeHtml(record.note || '—')}</td>
         </tr>`).join('')}</tbody>
       </table></div>` : '<p class="empty">暂无取消/退款记录</p>'}
